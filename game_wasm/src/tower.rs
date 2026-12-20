@@ -14,11 +14,58 @@ pub type Vec3 = [f64; 3];
 /// Sampel yang bukan anggota diabaikan. Skalar `NaN` atau ±∞ membuat hasil `false`.
 /// Hasil `true` hanya berlaku untuk sampel yang diperiksa.
 pub fn is_subspace_under_samples(
-    _in_set: impl Fn(Vec3) -> bool,
-    _samples: &[Vec3],
-    _scalars: &[f64],
+    in_set: impl Fn(Vec3) -> bool,
+    samples: &[Vec3],
+    scalars: &[f64],
 ) -> bool {
-    todo!("Periksa vektor nol, kemudian penjumlahan dan perkalian skalar pada setiap sampel anggota.")
+    // Memeriksa validitas seluruh skalar
+    if scalars.iter().any(|k| !k.is_finite()) {
+        return false;
+    }
+
+    // Syarat 1: himpunan harus memuat vektor nol
+    if !in_set([0.0, 0.0, 0.0]) {
+        return false;
+    }
+
+    // Memeriksa setiap sampel anggota himpunan
+    for &u in samples {
+        if !in_set(u) {
+            continue;
+        }
+
+        // Syarat 2: tertutup terhadap penjumlahan
+        for &v in samples {
+            if !in_set(v) {
+                continue;
+            }
+
+            let sum = [
+                u[0] + v[0],
+                u[1] + v[1],
+                u[2] + v[2],
+            ];
+
+            if !in_set(sum) {
+                return false;
+            }
+        }
+
+        // Syarat 3: tertutup terhadap perkalian skalar
+        for &k in scalars {
+            let scaled = [
+                k * u[0],
+                k * u[1],
+                k * u[2],
+            ];
+
+            if !in_set(scaled) {
+                return false;
+            }
+        }
+    }
+
+    true
 }
 
 /// PROGRAM 10 (Minggu 12): Ortogonalisasi dan normalisasi Gram-Schmidt di R^3.
@@ -28,8 +75,77 @@ pub fn is_subspace_under_samples(
 /// Tanda tiap vektor basis bebas.
 /// Kembalikan `None` jika ada residual yang normanya <= EPS atau ada masukan
 /// yang tidak berhingga.
-pub fn gram_schmidt_3d(_v1: Vec3, _v2: Vec3, _v3: Vec3) -> Option<[Vec3; 3]> {
-    todo!("Kurangi proyeksi pada basis yang sudah ortonormal, lalu normalisasi tiap vektor.")
+pub fn gram_schmidt_3d(
+    v1: Vec3,
+    v2: Vec3,
+    v3: Vec3,
+) -> Option<[Vec3; 3]> {
+    // Menghitung dot product dua vektor
+    fn dot(a: Vec3, b: Vec3) -> f64 {
+        a[0] * b[0]
+            + a[1] * b[1]
+            + a[2] * b[2]
+    }
+
+    // Menghitung norma dan normalisasi vektor
+    fn normalize(v: Vec3) -> Option<Vec3> {
+        let norm = v[0].hypot(v[1]).hypot(v[2]);
+
+        if !norm.is_finite() || norm <= EPS {
+            return None;
+        }
+
+        Some([
+            v[0] / norm,
+            v[1] / norm,
+            v[2] / norm,
+        ])
+    }
+
+    // Memeriksa validitas input
+    for v in [v1, v2, v3] {
+        if v.iter().any(|x| !x.is_finite()) {
+            return None;
+        }
+    }
+
+    // Menentukan basis ortonormal pertama
+    let e1 = normalize(v1)?;
+
+    // Mengurangi proyeksi v2 terhadap e1
+    let p21 = dot(v2, e1);
+
+    let u2 = [
+        v2[0] - p21 * e1[0],
+        v2[1] - p21 * e1[1],
+        v2[2] - p21 * e1[2],
+    ];
+
+    // Menentukan basis ortonormal kedua
+    let e2 = normalize(u2)?;
+
+    // Mengurangi proyeksi v3 terhadap e1
+    let p31 = dot(v3, e1);
+
+    let temp = [
+        v3[0] - p31 * e1[0],
+        v3[1] - p31 * e1[1],
+        v3[2] - p31 * e1[2],
+    ];
+
+    // Mengurangi proyeksi terhadap e2
+    let p32 = dot(temp, e2);
+
+    let u3 = [
+        temp[0] - p32 * e2[0],
+        temp[1] - p32 * e2[1],
+        temp[2] - p32 * e2[2],
+    ];
+
+    // Menentukan basis ortonormal ketiga
+    let e3 = normalize(u3)?;
+
+    Some([e1, e2, e3])
 }
 
 /// PROGRAM 11 (Minggu 13): Transformasi linear pada vektor, T(v) = A v.
