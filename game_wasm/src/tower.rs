@@ -51,8 +51,30 @@ pub fn apply_linear_transform(
 ///
 /// `a`, `m`, `b` disimpan baris per baris: `a[0]` adalah baris pertama A.
 /// Perkalian dari kiri (A) dan dari kanan (B) keduanya diterapkan.
-pub fn apply_matrix_operator(_a: Mat2, _m: Mat2, _b: Mat2) -> Mat2 {
-    todo!("Hitung (A * M) * B.")
+
+pub fn apply_matrix_operator(a: Mat2, m: Mat2, b: Mat2) -> Mat2 {
+    let mut am = [[0.0; 2]; 2];
+    let mut result = [[0.0; 2]; 2];
+
+    // Menghitung A * M
+    for i in 0..2 {
+        for j in 0..2 {
+            for k in 0..2 {
+                am[i][j] += a[i][k] * m[k][j];
+            }
+        }
+    }
+
+    // Menghitung (A * M) * B
+    for i in 0..2 {
+        for j in 0..2 {
+            for k in 0..2 {
+                result[i][j] += am[i][k] * b[k][j];
+            }
+        }
+    }
+
+    result
 }
 
 /// MINGGU 14: Nilai eigen matriks 2 x 2 dari persamaan karakteristik.
